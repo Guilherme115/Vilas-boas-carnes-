@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Michele Azevedo | Catálogo Vilas Carnes</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'vilas-red': '#8B0000',       // Vermelho Escuro da Logo
+            'vilas-black': '#111111',     // Preto do Escudo
+            'vilas-gold': '#FFD700',      // Dourado das Estrelas
+            'bg-light': '#F3F4F6',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Montserrat', 'sans-serif'],
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.1)',
+            'float': '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+  </script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { background-color: #F3F4F6; -webkit-font-smoothing: antialiased; }
+    .glass-header { background: rgba(139, 0, 0, 0.95); backdrop-filter: blur(10px); }
+    .gold-gradient { background: linear-gradient(135deg, #FFD700 0%, #FDB931 100%); }
+  </style>
+</head>
+<body class="antialiased text-gray-800">
+<div id="root"></div>
+
+<script type="text/babel" data-type="module">
+  import React, { useState, useEffect } from 'react';
+  import { createRoot } from 'react-dom/client';
+  import {
+    Search, Home, ShoppingCart, User, Star,
+    ChevronDown, MapPin, Plus, Minus, ArrowLeft,
+    Flame, Truck, X, Phone, ShieldCheck, Gift,
+    Clock, CreditCard, HelpCircle, LogOut, ChevronRight, Settings, MessageCircle
+  } from 'lucide-react';
+
+  // --- MOCK DATABASE (Produtos Vilas Carnes) ---
+  const CATEGORIES = [
+    { id: 'all', name: 'Todos', icon: '🥩' },
+    { id: 'kits', name: 'Kits Churrasco', icon: '🔥' },
+    { id: 'bovinos', name: 'Bovinos', icon: '🐂' },
+    { id: 'suinos', name: 'Suínos', icon: '🐷' },
+    { id: 'aves', name: 'Aves', icon: '🐔' },
+    { id: 'linguica', name: 'Linguiças', icon: '🌭' },
+    { id: 'bebidas', name: 'Bebidas', icon: '🍺' },
+  ];
+
+  const PRODUCTS = [
+    // Kits (Destaque)
+    { id: 101, name: "Kit Churrasco Família (10 pessoas)", desc: "2kg Picanha Imp., 2kg Costela, 1kg Linguiça, 1kg Coxinha, 1 pct Carvão.", price: 299.90, oldPrice: 350.00, cat: "kits", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80", featured: true },
+    { id: 102, name: "Kit Resenha (4 pessoas)", desc: "1kg Ancho, 500g Linguiça Cuiabana, 1 Pão de Alho, 1 Carvão 3kg.", price: 149.90, cat: "kits", img: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=800&q=80", featured: true },
+
+    // Bovinos
+    { id: 1, name: "Picanha Angus Importada (kg)", desc: "Peça inteira maturada. Marmoreio e maciez excepcionais.", price: 119.90, cat: "bovinos", img: "https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?w=800&q=80" },
+    { id: 2, name: "Ancho Bassi (kg)", desc: "O famoso filé de costela. Suculência garantida.", price: 89.90, cat: "bovinos", img: "https://images.unsplash.com/photo-1603048297172-c92544798d5e?w=800&q=80" },
+    { id: 3, name: "Costela Janela Premium (kg)", desc: "Ideal para assados de longa duração.", price: 42.00, cat: "bovinos", img: "https://images.unsplash.com/photo-1544025162-d76690b67f11?w=800&q=80" },
+
+    // Linguiças e Suínos
+    { id: 4, name: "Linguiça Cuiabana (500g)", desc: "Recheada com queijo coalho e especiarias.", price: 35.00, cat: "linguica", img: "https://images.unsplash.com/photo-1595608264567-5d5196395568?w=800&q=80" },
+    { id: 5, name: "Panceta Temperada Rolo (kg)", desc: "Pronta para pururucar. Tempero especial da casa.", price: 38.90, cat: "suinos", img: "https://images.unsplash.com/photo-1624726175512-19c974361510?w=800&q=80" },
+
+    // Aves
+    { id: 6, name: "Meio da Asa Temp. (1kg)", desc: "Tulipinha temperada na mostarda e mel.", price: 28.90, cat: "aves", img: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=800&q=80" },
+    { id: 7, name: "Coraçãozinho (500g)", desc: "Limpo e temperado.", price: 22.50, cat: "aves", img: "https://images.unsplash.com/photo-1607530638515-5c024d85244b?w=800&q=80" },
+
+    // Bebidas
+    { id: 8, name: "Heineken Long Neck (Pack 6un)", desc: "330ml gelada.", price: 39.90, cat: "bebidas", img: "https://images.unsplash.com/photo-1618183177894-6b99824c2975?w=800&q=80" },
+    { id: 9, name: "Carvão Eucalipto 3kg", desc: "Saco de papel reforçado. Brasa duradoura.", price: 18.00, cat: "bebidas", img: "https://images.unsplash.com/photo-1563725586617-640a45b7367c?w=800&q=80" },
+  ];
+
+  // --- COMPONENTS ---
+
+  // MUDANÇA: Header personalizado da Michele
+  const Header = ({ onSearchClick }) => (
+          <div className="glass-header text-white sticky top-0 z-40 shadow-lg">
+            <div className="px-4 py-3">
+              <div className="flex justify-between items-center mb-4">
+                <div className="flex items-center gap-3">
+                  {/* Logo da Vilas Carnes (Pequeno, como selo de autenticidade) */}
+                  <div className="w-10 h-10 bg-vilas-black border border-vilas-gold flex items-center justify-center rounded-lg shadow-md relative overflow-hidden opacity-90">
+                    <span className="font-display font-black text-white text-[8px] text-center leading-none">VILAS<br/>CARNES</span>
+                  </div>
+
+                  {/* Nome da Michele em destaque */}
+                  <div className="flex flex-col">
+                    <h1 className="font-display font-black text-lg tracking-wide leading-tight">MICHELE AZEVEDO</h1>
+                    <div className="flex items-center gap-1 text-xs">
+                      <span className="bg-vilas-gold text-vilas-black text-[9px] font-bold px-1 rounded uppercase">Representante</span>
+                      <span className="text-gray-300">Vilas Carnes</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Botão de WhatsApp direto no header */}
+                <a href="https://wa.me/5511968880511" target="_blank" className="bg-green-600 p-2 rounded-full border border-green-400 shadow-md animate-pulse">
+                  <MessageCircle size={20} className="text-white" />
+                </a>
+              </div>
+
+              <div className="relative" onClick={onSearchClick}>
+                <Search size={18} className="absolute left-3 top-3 text-vilas-red" />
+                <input
+                        type="text"
+                        readOnly
+                        placeholder="Buscar no catálogo da Michele..."
+                        className="w-full bg-white rounded-lg py-2.5 pl-10 pr-4 text-sm text-gray-800 placeholder-gray-500 focus:outline-none cursor-text shadow-inner"
+                />
+              </div>
+            </div>
+          </div>
+  );
+
+  // Views Mockadas
+  const SearchView = () => (
+          <div className="pt-6 px-4 pb-24 animate-in fade-in">
+            <h2 className="font-display font-bold text-xl mb-4 text-vilas-black">O que você procura?</h2>
+            <div className="relative mb-6">
+              <Search size={20} className="absolute left-3 top-3.5 text-vilas-red" />
+              <input
+                      type="text"
+                      autoFocus
+                      placeholder="Ex: Picanha, Carvão..."
+                      className="w-full bg-white border border-gray-200 rounded-xl py-3 pl-10 pr-4 text-gray-800 focus:outline-none focus:border-vilas-red shadow-sm"
+              />
+            </div>
+
+            <h3 className="text-sm font-bold text-gray-500 uppercase mb-3">Mais pedidos com a Michele</h3>
+            <div className="flex flex-wrap gap-2 mb-8">
+              {["Picanha", "Carvão", "Kit Churrasco", "Cerveja"].map(term => (
+                      <span key={term} className="bg-white border border-gray-200 px-3 py-1.5 rounded-full text-sm text-gray-600 flex items-center gap-1">
+                            <Clock size={12} /> {term}
+                        </span>
+              ))}
+            </div>
+          </div>
+  );
+
+  const ClubView = () => (
+          <div className="pb-24 animate-in slide-in-from-right">
+            <div className="bg-vilas-black text-white p-6 pb-12 relative overflow-hidden rounded-b-[2rem] shadow-xl">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-vilas-gold opacity-10 rounded-full blur-3xl -mr-10 -mt-10"></div>
+              <div className="relative z-10 text-center mt-4">
+                <h2 className="font-display font-bold text-2xl text-vilas-gold mb-2">Vantagens Exclusivas</h2>
+                <p className="text-sm text-gray-300">Comprando comigo você tem acesso ao clube de fidelidade Vilas Carnes.</p>
+              </div>
+
+              <div className="mt-6 flex justify-center relative z-10">
+                <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 flex gap-4 text-center">
+                  <div>
+                    <div className="font-bold text-2xl text-white">0</div>
+                    <div className="text-[10px] uppercase text-vilas-gold">Pontos</div>
+                  </div>
+                  <div className="w-px bg-white/20"></div>
+                  <div>
+                    <div className="font-bold text-2xl text-white">Bronze</div>
+                    <div className="text-[10px] uppercase text-vilas-gold">Nível</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-4 mt-8 relative z-20">
+              <h3 className="font-bold text-lg text-vilas-black mb-3">Prêmios do Clube</h3>
+              <div className="space-y-3">
+                {[
+                  { pts: 500, title: "Vale R$ 20,00", desc: "Desconto na próxima compra comigo" },
+                  { pts: 1000, title: "Saco de Carvão", desc: "Brinde na compra de carne" },
+                ].map((reward, i) => (
+                        <div key={i} className="bg-white p-4 rounded-xl border border-gray-100 flex justify-between items-center shadow-sm">
+                          <div>
+                            <h4 className="font-bold text-vilas-black">{reward.title}</h4>
+                            <p className="text-xs text-gray-500">{reward.desc}</p>
+                          </div>
+                          <button className="bg-gray-100 text-gray-400 text-xs font-bold px-4 py-2 rounded-lg cursor-not-allowed">
+                            {reward.pts} pts
+                          </button>
+                        </div>
+                ))}
+              </div>
+            </div>
+          </div>
+  );
+
+  const ProfileView = () => (
+          <div className="pb-24 animate-in slide-in-from-right bg-gray-50 min-h-screen">
+            <div className="bg-white p-6 pb-4 shadow-sm mb-4">
+              <div className="flex flex-col items-center text-center mb-6">
+                <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center border-4 border-vilas-gold mb-3 overflow-hidden">
+                  {/* Placeholder para foto da Michele se tiver, senao icone */}
+                  <User size={48} className="text-gray-400" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-xl text-vilas-black">Michele Azevedo</h2>
+                  <p className="text-sm font-medium text-vilas-red">Representante Vilas Carnes</p>
+                  <p className="text-xs text-gray-500 mt-1">+55 11 96888-0511</p>
+                </div>
+              </div>
+
+              <a href="https://wa.me/5511968880511" target="_blank" className="w-full bg-green-600 text-white py-3 rounded-lg font-bold text-sm flex items-center justify-center gap-2 mb-2">
+                <MessageCircle size={18}/> Falar comigo no WhatsApp
+              </a>
+            </div>
+
+            <div className="px-4 space-y-3">
+              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-xl text-sm text-yellow-800">
+                <p><strong>Olá!</strong> Este é meu catálogo digital oficial. Você escolhe os produtos por aqui e finaliza o pedido direto no meu WhatsApp. É rápido e seguro!</p>
+              </div>
+
+              <h3 className="text-xs font-bold text-gray-400 uppercase mt-6 mb-1 ml-2">Cliente</h3>
+              {[
+                { icon: ShoppingCart, text: "Histórico de Pedidos" },
+                { icon: MapPin, text: "Meus Endereços" },
+              ].map((item, i) => (
+                      <button key={i} className="w-full bg-white p-4 rounded-xl flex items-center justify-between border border-gray-100 shadow-sm opacity-60">
+                        <div className="flex items-center gap-3">
+                          <div className="bg-gray-50 p-2 rounded-lg text-vilas-black">
+                            <item.icon size={20} />
+                          </div>
+                          <span className="font-medium text-gray-700">{item.text}</span>
+                        </div>
+                        <span className="text-xs text-gray-400">Em breve</span>
+                      </button>
+              ))}
+            </div>
+
+            <p className="text-center text-xs text-gray-400 mt-8">Catálogo Digital • Michele Azevedo</p>
+          </div>
+  );
+
+  // Componentes Reutilizáveis
+  const ProductCard = ({ product, onAdd }) => (
+          <div
+                  onClick={() => onAdd(product)}
+                  className="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex gap-3 mb-3 cursor-pointer active:scale-[0.98] transition-transform"
+          >
+            <div className="w-24 h-24 bg-gray-100 rounded-lg shrink-0 overflow-hidden relative">
+              <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
+              {product.oldPrice && (
+                      <span className="absolute top-0 left-0 bg-vilas-gold text-vilas-black text-[10px] font-bold px-1.5 py-0.5 rounded-br-lg">
+                            OFERTA
+                        </span>
+              )}
+            </div>
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="font-display font-bold text-vilas-black text-sm leading-tight mb-1">{product.name}</h3>
+                <p className="text-xs text-gray-500 line-clamp-2">{product.desc}</p>
+              </div>
+              <div className="flex justify-between items-end mt-2">
+                <div className="flex flex-col">
+                  {product.oldPrice && <span className="text-xs text-gray-400 line-through">R$ {product.oldPrice.toFixed(2)}</span>}
+                  <span className="font-bold text-vilas-red text-base">R$ {product.price.toFixed(2).replace('.', ',')}</span>
+                </div>
+                <button className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-vilas-red hover:bg-vilas-red hover:text-white transition-colors">
+                  <Plus size={18} />
+                </button>
+              </div>
+            </div>
+          </div>
+  );
+
+  const ProductModal = ({ product, isOpen, onClose, onAddToCart }) => {
+    const [qty, setQty] = useState(1);
+
+    useEffect(() => setQty(1), [product]);
+
+    if (!isOpen || !product) return null;
+
+    return (
+            <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={onClose}>
+              <div className="bg-white w-full max-w-md rounded-t-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom" onClick={e => e.stopPropagation()}>
+                <div className="relative h-64">
+                  <img src={product.img} className="w-full h-full object-cover" />
+                  <button onClick={onClose} className="absolute top-4 left-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center shadow-md">
+                    <ArrowLeft size={20} className="text-vilas-black" />
+                  </button>
+                </div>
+                <div className="p-6 pb-24">
+                  <div className="flex justify-between items-start mb-2">
+                    <h2 className="font-display font-bold text-2xl text-vilas-black w-3/4">{product.name}</h2>
+                    <div className="text-right">
+                      <span className="block font-bold text-xl text-vilas-red">R$ {product.price.toFixed(2).replace('.', ',')}</span>
+                      {product.oldPrice && <span className="text-sm text-gray-400 line-through">R$ {product.oldPrice.toFixed(2)}</span>}
+                    </div>
+                  </div>
+                  <p className="text-gray-600 mb-6 leading-relaxed">{product.desc}</p>
+
+                  <div className="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-100">
+                    <div className="flex items-center gap-2 text-vilas-black font-bold text-sm mb-2">
+                      <ShieldCheck size={16} className="text-vilas-gold" />
+                      Garantia de Qualidade Vilas Carnes
+                    </div>
+                    <p className="text-xs text-gray-500">Produto oficial distribuído por Michele Azevedo.</p>
+                  </div>
+
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="font-bold text-gray-700">Observação</span>
+                    <span className="text-xs text-gray-400">Opcional</span>
+                  </div>
+                  <textarea className="w-full border border-gray-200 rounded-lg p-3 text-sm focus:outline-none focus:border-vilas-red resize-none" rows="2" placeholder="Ex: Cortar mais fino, embalar separado..."></textarea>
+                </div>
+
+                <div className="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-100 p-4 pb-6 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center border border-gray-200 rounded-lg h-12">
+                      <button onClick={() => setQty(Math.max(1, qty-1))} className="w-12 h-full flex items-center justify-center text-gray-500 hover:bg-gray-50 rounded-l-lg"><Minus size={18}/></button>
+                      <span className="w-8 text-center font-bold text-vilas-black">{qty}</span>
+                      <button onClick={() => setQty(qty+1)} className="w-12 h-full flex items-center justify-center text-vilas-red hover:bg-gray-50 rounded-r-lg"><Plus size={18}/></button>
+                    </div>
+                    <button
+                            onClick={() => { onAddToCart({...product, qty}); onClose(); }}
+                            className="flex-1 bg-vilas-red text-white h-12 rounded-lg font-bold flex justify-between items-center px-6 hover:bg-red-900 transition-colors"
+                    >
+                      <span>Adicionar</span>
+                      <span>R$ {(product.price * qty).toFixed(2).replace('.', ',')}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+    );
+  };
+
+  const Cart = ({ items, onClose }) => {
+    const total = items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+
+    const handleCheckout = () => {
+      const phoneNumber = "5511968880511";
+      // MUDANÇA: Mensagem personalizada para a Michele
+      let message = "*👋 Olá Michele! Vi seu Catálogo Online e quero fazer um pedido:*\n\n";
+
+      items.forEach(item => {
+        message += `▪️ ${item.qty}x ${item.name}\n   (R$ ${(item.price * item.qty).toFixed(2)})\n`;
+      });
+
+      message += `\n*💰 TOTAL: R$ ${total.toFixed(2)}*\n`;
+      message += "\n📍 *Meu Endereço de Entrega:* \n(Vou escrever aqui...)";
+
+      const url = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank');
+    };
+
+    return (
+            <div className="fixed inset-0 z-50 bg-gray-100 animate-in slide-in-from-right">
+              <div className="bg-white p-4 shadow-sm flex items-center gap-3 sticky top-0">
+                <button onClick={onClose}><ArrowLeft className="text-vilas-black"/></button>
+                <h2 className="font-bold text-lg">Seu Pedido com Michele</h2>
+              </div>
+
+              <div className="p-4 overflow-y-auto h-[calc(100vh-140px)]">
+                {items.length === 0 ? (
+                        <div className="text-center py-20 opacity-50">
+                          <ShoppingCart size={48} className="mx-auto mb-4"/>
+                          <p>Sua sacola está vazia.</p>
+                        </div>
+                ) : (
+                        items.map((item, i) => (
+                                <div key={i} className="bg-white p-4 rounded-xl mb-3 flex justify-between border border-gray-100">
+                                  <div className="flex gap-3">
+                                    <div className="bg-gray-100 w-12 h-12 rounded-lg shrink-0 overflow-hidden"><img src={item.img} className="w-full h-full object-cover"/></div>
+                                    <div>
+                                      <p className="font-bold text-sm text-vilas-black">{item.qty}x {item.name}</p>
+                                      <p className="text-xs text-gray-500">R$ {item.price.toFixed(2)}/un</p>
+                                    </div>
+                                  </div>
+                                  <span className="font-bold text-vilas-black">R$ {(item.price * item.qty).toFixed(2)}</span>
+                                </div>
+                        ))
+                )}
+              </div>
+
+              <div className="fixed bottom-0 w-full bg-white p-4 border-t border-gray-100 safe-bottom">
+                <div className="flex justify-between mb-4 text-sm">
+                  <span className="text-gray-500">Total</span>
+                  <span className="font-bold text-xl text-vilas-black">R$ {total.toFixed(2).replace('.', ',')}</span>
+                </div>
+                <button
+                        onClick={handleCheckout}
+                        disabled={items.length === 0}
+                        className={`w-full text-white py-3.5 rounded-xl font-bold text-lg flex items-center justify-center gap-2 shadow-lg transition-all ${items.length === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 active:scale-[0.99]'}`}
+                >
+                  Enviar pedido para Michele <MessageCircle size={20} />
+                </button>
+              </div>
+            </div>
+    );
+  };
+
+  const App = () => {
+    const [view, setView] = useState('home'); // home, search, club, profile
+    const [activeCat, setActiveCat] = useState('all');
+    const [selectedProduct, setSelectedProduct] = useState(null);
+    const [cart, setCart] = useState([]);
+    const [viewCart, setViewCart] = useState(false);
+
+    const filteredProducts = activeCat === 'all'
+            ? PRODUCTS
+            : PRODUCTS.filter(p => p.cat === activeCat);
+
+    const addToCart = (item) => setCart([...cart, item]);
+
+    if(viewCart) return <Cart items={cart} onClose={() => setViewCart(false)} />;
+
+    return (
+            <div className="max-w-md mx-auto bg-gray-50 min-h-screen shadow-2xl relative">
+
+              {/* Renderização Condicional da Tela */}
+              {view === 'home' && (
+                      <>
+                        <Header onSearchClick={() => setView('search')} />
+                        <div className="pt-4 px-4 bg-white pb-2 shadow-sm sticky top-[120px] z-30 overflow-hidden">
+                          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+                            {CATEGORIES.map(cat => (
+                                    <button
+                                            key={cat.id}
+                                            onClick={() => setActiveCat(cat.id)}
+                                            className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-bold transition-all ${
+                                                    activeCat === cat.id
+                                                            ? 'bg-vilas-black text-vilas-gold shadow-md scale-105'
+                                                            : 'bg-gray-100 text-gray-600 border border-gray-200'
+                                            }`}
+                                    >
+                                      <span>{cat.icon}</span>
+                                      {cat.name}
+                                    </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="p-4 space-y-6 pb-24">
+                          {activeCat === 'all' && (
+                                  <div className="relative rounded-2xl overflow-hidden shadow-lg h-40 bg-vilas-black flex items-center">
+                                    <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent z-10"></div>
+                                    <img src="https://images.unsplash.com/photo-1558030006-450675393462?w=800&q=80" className="absolute right-0 w-2/3 h-full object-cover opacity-80" />
+                                    <div className="relative z-20 p-5 w-2/3">
+                                      <div className="flex items-center gap-1 mb-1">
+                                        <Star size={12} className="text-vilas-gold fill-vilas-gold" />
+                                        <span className="text-vilas-gold text-xs font-bold uppercase tracking-wider">Qualidade Premium</span>
+                                      </div>
+                                      <h2 className="text-white font-display font-black text-2xl leading-none mb-3">OFERTAS DA<br/>MICHELE</h2>
+                                      <button onClick={() => setView('search')} className="bg-vilas-red text-white text-xs font-bold px-4 py-2 rounded-lg shadow-md">VER CATÁLOGO</button>
+                                    </div>
+                                  </div>
+                          )}
+                          <div>
+                            <div className="flex justify-between items-center mb-4">
+                              <h2 className="font-display font-bold text-lg text-vilas-black">
+                                {activeCat === 'all' ? 'Destaques para você' : CATEGORIES.find(c => c.id === activeCat)?.name}
+                              </h2>
+                              {activeCat === 'all' && <span className="text-vilas-red text-xs font-bold">Ver tudo</span>}
+                            </div>
+                            {filteredProducts.map(product => (
+                                    <ProductCard key={product.id} product={product} onAdd={() => setSelectedProduct(product)} />
+                            ))}
+                          </div>
+                        </div>
+                      </>
+              )}
+
+              {view === 'search' && <SearchView />}
+              {view === 'club' && <ClubView />}
+              {view === 'profile' && <ProfileView />}
+
+              {/* Bottom Nav */}
+              <div className="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 py-2 px-6 flex justify-between items-center z-40 safe-bottom">
+                <button
+                        onClick={() => setView('home')}
+                        className={`flex flex-col items-center gap-1 transition-colors ${view === 'home' ? 'text-vilas-red' : 'text-gray-400'}`}
+                >
+                  <Home size={24} strokeWidth={view === 'home' ? 2.5 : 2} />
+                  <span className="text-[10px] font-bold">Início</span>
+                </button>
+
+                <button
+                        onClick={() => setView('search')}
+                        className={`flex flex-col items-center gap-1 transition-colors ${view === 'search' ? 'text-vilas-red' : 'text-gray-400'}`}
+                >
+                  <Search size={24} strokeWidth={view === 'search' ? 2.5 : 2} />
+                  <span className="text-[10px] font-medium">Buscar</span>
+                </button>
+
+                <div className="relative -top-5">
+                  <button
+                          onClick={() => setViewCart(true)}
+                          className="bg-vilas-black text-vilas-gold w-16 h-16 rounded-full shadow-float flex items-center justify-center border-4 border-gray-50 active:scale-95 transition-transform"
+                  >
+                    <ShoppingCart size={28} />
+                    {cart.length > 0 && (
+                            <span className="absolute top-3 right-3 bg-vilas-red text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-vilas-black">
+                                        {cart.length}
+                                    </span>
+                    )}
+                  </button>
+                </div>
+
+                <button
+                        onClick={() => setView('club')}
+                        className={`flex flex-col items-center gap-1 transition-colors ${view === 'club' ? 'text-vilas-red' : 'text-gray-400'}`}
+                >
+                  <Gift size={24} strokeWidth={view === 'club' ? 2.5 : 2} />
+                  <span className="text-[10px] font-medium">Fidelidade</span>
+                </button>
+
+                <button
+                        onClick={() => setView('profile')}
+                        className={`flex flex-col items-center gap-1 transition-colors ${view === 'profile' ? 'text-vilas-red' : 'text-gray-400'}`}
+                >
+                  <User size={24} strokeWidth={view === 'profile' ? 2.5 : 2} />
+                  <span className="text-[10px] font-medium">Michele</span>
+                </button>
+              </div>
+
+              <ProductModal
+                      product={selectedProduct}
+                      isOpen={!!selectedProduct}
+                      onClose={() => setSelectedProduct(null)}
+                      onAddToCart={(item) => {
+                        addToCart(item);
+                        setSelectedProduct(null);
+                      }}
+              />
+            </div>
+    );
+  };
+
+  const root = createRoot(document.getElementById('root'));
+  root.render(<App />);
+</script>
+</body>
+</html>
